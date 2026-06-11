@@ -7,7 +7,7 @@ um formato editável no Figma.
 
 | Pasta | Descrição |
 |-------|-----------|
-| `svg/` | As 5 slides como SVG vetorial 1920×1080, com texto editável e logos embutidos |
+| `svg/` | Os 5 slides como SVG vetorial 1920×1080, com texto editável e logos embutidos |
 | `preview/` | Renders PNG (1280 px) de cada slide para conferência rápida |
 | `assets/` | Logos originais extraídos do Keynote (SC Mais Inovação, Governo de SC, UNESC) |
 | `build_slides.py` | Script que gera os SVGs a partir do conteúdo extraído do `.key` |

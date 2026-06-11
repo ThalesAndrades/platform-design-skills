@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera as 5 slides do deck "CALENDÁRIO — SC Mais Inovação" como SVGs 1920x1080.
+"""Gera os 5 slides do deck "CALENDÁRIO — SC Mais Inovação" como SVGs 1920x1080.
 
 Conteúdo e identidade visual extraídos do arquivo Keynote original
 (CALENDARIO_SC_Mais_Inovacao.key). Os SVGs importam direto no Figma
@@ -25,7 +25,13 @@ LABEL = "#6E6E6E"
 
 
 def b64(path):
-    return base64.b64encode((HERE / "assets" / path).read_bytes()).decode()
+    """Codifica um asset de assets/ em base64 para embutir no SVG."""
+    asset = HERE / "assets" / path
+    if not asset.exists():
+        raise FileNotFoundError(
+            f"Asset '{path}' não encontrado em {HERE / 'assets'} — "
+            "os logos extraídos do Keynote precisam estar nessa pasta.")
+    return base64.b64encode(asset.read_bytes()).decode()
 
 
 LOGO_SC = b64("logo-sc-mais-inovacao.png")      # 3780x810
@@ -34,11 +40,13 @@ LOGO_UNESC = b64("logo-unesc.png")              # 800x800
 
 
 def esc(s):
+    """Escapa texto para uso seguro em XML/SVG."""
     return html.escape(s, quote=True)
 
 
 def text(x, y, s, size, weight=400, fill=BLACK, anchor="start", ls=None,
          italic=False):
+    """Monta um elemento <text> SVG com a tipografia do deck."""
     extra = f' letter-spacing="{ls}"' if ls else ""
     if italic:
         extra += ' font-style="italic"'
@@ -48,6 +56,7 @@ def text(x, y, s, size, weight=400, fill=BLACK, anchor="start", ls=None,
 
 
 def wrapped(x, y, s, size, width_chars, lh, weight=400, fill=GRAY):
+    """Quebra um bloco de texto em linhas e retorna (svg, y_final)."""
     out, line_y = [], y
     for raw in s.split("\n"):
         for ln in textwrap.wrap(raw.strip(), width_chars) or [""]:
@@ -57,6 +66,7 @@ def wrapped(x, y, s, size, width_chars, lh, weight=400, fill=GRAY):
 
 
 def image(href_b64, x, y, w, h):
+    """Monta um elemento <image> com PNG embutido em base64."""
     return (f'<image x="{x}" y="{y}" width="{w}" height="{h}" '
             f'href="data:image/png;base64,{href_b64}"/>')
 
@@ -77,6 +87,7 @@ def sidebar():
 
 
 def chrome(all_logos=False):
+    """Fundo branco, logo SC Mais Inovação e abas laterais; logos extras na capa."""
     parts = [f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
              image(LOGO_SC, 79, 49, 336, 72),
              sidebar()]
@@ -87,14 +98,20 @@ def chrome(all_logos=False):
 
 
 def svg(body, name):
+    """Envolve o corpo no documento SVG 1920x1080 e grava em svg/."""
     doc = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"'
            f' viewBox="0 0 {W} {H}">\n{body}\n</svg>\n')
     out = HERE / "svg" / name
-    out.write_text(doc, encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        out.write_text(doc, encoding="utf-8")
+    except OSError as exc:
+        raise OSError(f"Falha ao gravar {out}: {exc}") from exc
     print("wrote", out)
 
 
 def header(kicker, title, subtitle):
+    """Cabeçalho padrão das slides de roteiro (kicker, título, subtítulo)."""
     return "\n".join([
         text(79, 207, kicker, 22, 800, RED, ls="1.5"),
         text(76, 285, title, 64, 900, BLACK),
@@ -104,6 +121,7 @@ def header(kicker, title, subtitle):
 
 # ---------------------------------------------------------------- slide 1
 def slide1():
+    """Capa: CALENDÁRIO, com os cartões-resumo dos quatro roteiros."""
     cards = [
         ("ROTEIRO 1", "JUN – JUL 2026", GREEN_L,
          "Lançamento regional: apresentação conjunta dos três programas nas associações de municípios."),
@@ -137,6 +155,7 @@ def slide1():
 
 # ---------------------------------------------------------------- slide 2
 def slide2():
+    """Roteiro 1 (jun-jul/26): dia de lançamento e próximas datas."""
     launch = [
         ("08h30 – 10h00", "AMOSC  (Chapecó)"),
         ("13h30 – 15h00", "AMERIOS  (Maravilha)"),
@@ -180,6 +199,7 @@ def slide2():
 
 # ------------------------------------------------- slides 3-5 helpers
 def model_day(label_txt):
+    """Linha de destaque DIA-MODELO/DIA DE LANÇAMENTO com marcador vermelho."""
     return "\n".join([
         f'<rect x="79" y="380" width="14" height="14" fill="{RED}"/>',
         text(107, 393, label_txt, 23, 800, BLACK),
@@ -188,6 +208,7 @@ def model_day(label_txt):
 
 def audience_cards(cards, accent, x0=79, y0=424, w=405, h=320, gap=30,
                    wrap_chars=40, body_size=17, lh=26):
+    """Cartões por público (tag, subtítulo, agenda) com barra na cor do roteiro."""
     parts = []
     for i, (tag, sub, schedule) in enumerate(cards):
         x = x0 + i * (w + gap)
@@ -202,6 +223,7 @@ def audience_cards(cards, accent, x0=79, y0=424, w=405, h=320, gap=30,
 
 
 def dates_grid(items, accent, y0, cols, cell_w, label_y):
+    """Grade DEMAIS DATAS: células data + local em colunas."""
     parts = [text(79, label_y, "DEMAIS DATAS", 21, 800, LABEL, ls="1")]
     gap = 18
     for i, (date, place) in enumerate(items):
@@ -216,6 +238,7 @@ def dates_grid(items, accent, y0, cols, cell_w, label_y):
 
 # ---------------------------------------------------------------- slide 3
 def slide3():
+    """Roteiro 2 (jul-set/26): dia-modelo por público e demais datas."""
     cards = [
         ("SETOR PÚBLICO", "Associação de Municípios",
          "08h30   Credenciamento e café\n09h00   Workshop: Conexões que Ampliam, Transformam e Geram Valor\n10h00   Workshop: Marco Legal para os Municípios\n14h00   Workshop: Ferramentas Práticas para Inovar a Gestão Pública"),
@@ -251,6 +274,7 @@ def slide3():
 
 # ---------------------------------------------------------------- slide 4
 def slide4():
+    """Roteiro 3 (nov/26): pactuação da governança regional."""
     cards = [
         ("CENTRO DE INOVAÇÃO", "Centro de Inovação / Ecossistema de Inovação",
          "08h30   Credenciamento e café\n09h00   Reunião de Pactuação da Governança Regional — atribuições de cada participante e ações prioritárias\n09h30   Apresentação das Comunidades / Verticais — integração com núcleos setoriais existentes\n10h00   Validação da análise de Maturidade e Diagnóstico do Ecossistema de Inovação local\n10h30   Validação da análise de novos produtos, tendências e inovação social"),
@@ -279,6 +303,7 @@ def slide4():
 
 # ---------------------------------------------------------------- slide 5
 def slide5():
+    """Roteiro 4 (jan-mar/27): resultados consolidados e Ignition Startup."""
     cards = [
         ("CENTRO DE INOVAÇÃO", "Centro de Inovação / Ecossistema de Inovação",
          "09h30   Credenciamento e café\n10h00 – 12h00   Workshop: Ferramentas Práticas para Inovar a Gestão Pública\n14h00 – 16h00   Workshop: Conexões que Ampliam, Transformam e Geram Valor — resultados consolidados do programa na microrregião\n16h00 – 18h00   Ignition Startup"),
